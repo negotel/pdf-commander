@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import './App.css';
+import { App as LabelManager } from './label-manager/pages/App';
+import './label-manager/styles.css';
 import HomePage from './components/HomePage';
 import UnirPDFs from './components/UnirPDFs';
 import Etiquetas from './components/Etiquetas';
@@ -14,7 +16,22 @@ import { useTheme } from './contexts/ThemeContext';
 
 function App() {
     const { isDarkMode, toggleTheme } = useTheme();
-    const [currentPage, setCurrentPage] = useState('home');
+    const [currentPage, setCurrentPage] = useState('unir');
+    const [menuExpanded, setMenuExpanded] = useState(true);
+    const [labelReady, setLabelReady] = useState(false);
+    const [labelError, setLabelError] = useState('');
+    useEffect(() => {
+        if (currentPage !== 'gerenciar-zpl') return;
+        let active = true;
+        setLabelReady(false);
+        (async () => {
+            if (!window.require) throw new Error('Abra o aplicativo para gerenciar etiquetas.');
+            await window.require('electron').ipcRenderer.invoke('initialize-label-manager');
+            await import('./label-manager/desktop');
+            if (active) setLabelReady(true);
+        })().catch(error => { if (active) setLabelError(error.message); });
+        return () => { active = false; };
+    }, [currentPage]);
     const [adminMode, setAdminMode] = useState(false); // Modo admin secreto
     const [keySequence, setKeySequence] = useState([]); // Sequência de teclas
     const [showUpdateNotification, setShowUpdateNotification] = useState(false);
@@ -98,6 +115,7 @@ function App() {
 
     // Funções de navegação
     const showPage = (page) => {
+        setMenuExpanded(false);
         // Só permite acesso ao monitoring se estiver em modo admin
         if (page === 'monitoring' && !adminMode) {
             console.warn('🚫 Acesso negado ao painel de monitoramento');
@@ -162,6 +180,17 @@ function App() {
         <div className={`min-h-screen transition-colors duration-300 ${
             isDarkMode ? 'bg-gray-900 text-white' : 'bg-gray-50 text-gray-900'
         }`}>
+            <aside className={`fixed inset-y-0 left-0 z-[60] flex flex-col border-r border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900 transition-all duration-200 ${menuExpanded ? 'w-56' : 'w-16'}`}>
+                <button className="h-16 px-5 text-left text-xl" onClick={() => setMenuExpanded(!menuExpanded)} aria-label={menuExpanded ? 'Recolher menu' : 'Expandir menu'} aria-expanded={menuExpanded}>☰</button>
+                <nav aria-label="Módulos" className="space-y-1 px-2">
+                    {[
+                        ['unir', '📄', 'Unir PDFs'], ['etiquetas', '🏷️', 'Gerar etiquetas'],
+                        ['zpl', '🔄', 'Converter ZPL'], ['gerenciar-zpl', '📦', 'Gerenciar etiquetas'],
+                        ['cortar', '✂️', 'Cortar PDF'], ['statistics', '📊', 'Estatísticas']
+                    ].map(([id, icon, title]) => <button key={id} type="button" title={title} onClick={() => showPage(id)} className={`flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left hover:bg-gray-100 dark:hover:bg-gray-700 ${currentPage === id ? 'bg-gray-100 dark:bg-gray-800' : ''}`}><span aria-hidden="true">{icon}</span>{menuExpanded && <span className="text-sm">{title}</span>}</button>)}
+                </nav>
+            </aside>
+            <div className={`transition-all duration-200 ${menuExpanded ? 'ml-56' : 'ml-16'}`}>
             {/* Header - Largura Total */}
             <header className="sticky top-0 z-50 bg-white/90 dark:bg-gray-900/90 backdrop-blur-sm py-4 border-b border-gray-200/50 dark:border-gray-700/50">
                 <div className="max-w-7xl mx-auto px-6">
@@ -248,6 +277,7 @@ function App() {
             {/* Conteúdo Principal */}
             <div className="max-w-7xl mx-auto p-6">
                 <main className="fade-in pt-4">
+                    {currentPage === 'gerenciar-zpl' && (labelReady ? <div className="label-manager"><LabelManager isDarkMode={isDarkMode} /></div> : <p role="status">{labelError || 'Carregando gerenciador...'}</p>)}
                     {currentPage === 'home' && (
                         <HomePage onNavigate={showPage} isDarkMode={isDarkMode} />
                     )}
@@ -295,6 +325,7 @@ function App() {
                     show={showUpdateNotification}
                     onClose={() => setShowUpdateNotification(false)}
                 />
+            </div>
             </div>
         </div>
     );

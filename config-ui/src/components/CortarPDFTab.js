@@ -34,7 +34,90 @@ const toNumber = (value, fallback = 0) => {
     return Number.isFinite(parsed) ? parsed : fallback;
 };
 
+// Conversão de unidades (base interna: pontos PDF)
+const UNIT_TO_PT = { pt: 1, mm: 72 / 25.4, cm: 72 / 2.54, in: 72 };
+const toUnit = (ptVal, u) => ptVal / UNIT_TO_PT[u];
+const fromUnit = (val, u) => val * UNIT_TO_PT[u];
+const UNIT_STEP = { pt: '0.01', mm: '0.1', cm: '0.01', in: '0.001' };
+const UNIT_LABEL = { pt: 'pt', mm: 'mm', cm: 'cm', in: 'pol' };
+const UNIT_DECIMALS = { pt: 2, mm: 1, cm: 2, in: 3 };
+const fmt = (ptVal, u) => parseFloat(toUnit(ptVal, u).toFixed(UNIT_DECIMALS[u]));
+const normalizeModelName = (name) => name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+
+const NumericInput = ({ value, unit, onChange, min, disabled, className }) => {
+    const formattedValue = String(fmt(toNumber(value), unit));
+    const [inputValue, setInputValue] = useState(formattedValue);
+    const [isEditing, setIsEditing] = useState(false);
+
+    useEffect(() => {
+        if (!isEditing) {
+            setInputValue(formattedValue);
+        }
+    }, [formattedValue, isEditing]);
+
+    const handleChange = (event) => {
+        const nextValue = event.target.value;
+        setInputValue(nextValue);
+
+        if (nextValue !== '' && Number.isFinite(Number(nextValue))) {
+            onChange(fromUnit(Number(nextValue), unit));
+        }
+    };
+
+    const handleBlur = () => {
+        setIsEditing(false);
+        setInputValue(formattedValue);
+    };
+
+    return (
+        <input
+            type="number"
+            min={min}
+            step={UNIT_STEP[unit]}
+            value={inputValue}
+            onFocus={() => setIsEditing(true)}
+            onChange={handleChange}
+            onBlur={handleBlur}
+            disabled={disabled}
+            className={className}
+        />
+    );
+};
+
+// Tamanhos de papel padrão em pontos PDF (pt)
+const PAPER_SIZES = [
+    { label: 'A3',           w: 841.89,  h: 1190.55 },
+    { label: 'A4',           w: 595.28,  h: 841.89  },
+    { label: 'A5',           w: 419.53,  h: 595.28  },
+    { label: 'Carta (Letter)',w: 612,     h: 792     },
+    { label: 'Ofício (Legal)',w: 612,     h: 1008    },
+    { label: '10×15 cm',     w: 283.46,  h: 425.20  },
+    { label: '15×20 cm',     w: 425.20,  h: 566.93  },
+];
+
 const CUT_CONFIG_STORAGE_KEY = 'pdfCommander.cortarPdf.cutConfig';
+
+const isValidCutConfig = (config) => {
+    const numericFields = ['cutTop', 'cutBottom', 'cutLeft', 'cutRight', 'pageWidth', 'pageHeight'];
+    return config
+        && typeof config === 'object'
+        && numericFields.every(field => Number.isFinite(Number(config[field])))
+        && Number(config.pageWidth) > 0
+        && Number(config.pageHeight) > 0
+        && Array.isArray(config.labels)
+        && config.labels.length > 0
+        && config.labels.every(label => (
+            ['x', 'y', 'w', 'h'].every(field => Number.isFinite(Number(label[field])))
+            && Number(label.w) > 0
+            && Number(label.h) > 0
+        ));
+};
 
 const loadSavedCutConfig = () => {
     try {
@@ -60,6 +143,14 @@ const CortarPDFTab = ({ isDarkMode }) => {
     const [errorFileName, setErrorFileName] = useState('');
     const [pendingFilesQueue, setPendingFilesQueue] = useState([]); // eslint-disable-line no-unused-vars
     const [cutConfig, setCutConfig] = useState(loadSavedCutConfig);
+    const [loadedModelName, setLoadedModelName] = useState('');
+    const [showSaveModelModal, setShowSaveModelModal] = useState(false);
+    const [showModelsModal, setShowModelsModal] = useState(false);
+    const [modelName, setModelName] = useState('');
+    const [savedModels, setSavedModels] = useState([]);
+    const [isLoadingModels, setIsLoadingModels] = useState(false);
+    const [showProgressModal, setShowProgressModal] = useState(false);
+    const [unit, setUnit] = useState('mm');
     const [pdfPreviewUrl, setPdfPreviewUrl] = useState('');
     const [pdfInfo, setPdfInfo] = useState(null);
     const firstPreviewFile = selectedFiles[0]?.file || null;
@@ -110,18 +201,81 @@ const CortarPDFTab = ({ isDarkMode }) => {
         setCutConfig(DEFAULT_CUT_CONFIG);
     };
 
-    const saveCutConfigModel = () => {
+    const saveCutConfigModel = async () => {
+        const ipcRenderer = getIpcRenderer();
+        if (!ipcRenderer) {
+            alert('Esta opção está disponível somente no aplicativo.');
+            return;
+        }
+
         try {
-            localStorage.setItem(CUT_CONFIG_STORAGE_KEY, JSON.stringify(cutConfig));
-            addProcessingLog('Modelo de corte salvo para os próximos usos.');
+            const result = await ipcRenderer.invoke('save-cut-model', {
+                name: modelName,
+                model: {
+                    type: 'pdf-commander-cut-model',
+                    version: 1,
+                    name: modelName.trim(),
+                    config: getProcessingCutConfig(),
+                },
+            });
+
+            if (result.success) {
+                localStorage.setItem(CUT_CONFIG_STORAGE_KEY, JSON.stringify(cutConfig));
+                setLoadedModelName(result.fileName);
+                setModelName('');
+                setShowSaveModelModal(false);
+                addProcessingLog(`Modelo salvo: ${result.fileName}`);
+            } else {
+                throw new Error(result.error || 'Não foi possível salvar o arquivo.');
+            }
         } catch (error) {
             alert('Não foi possível salvar o modelo: ' + error.message);
         }
     };
 
-    const loadCutConfigModel = () => {
-        setCutConfig(loadSavedCutConfig());
-        addProcessingLog('Modelo de corte salvo carregado.');
+    const openModelsModal = async () => {
+        const ipcRenderer = getIpcRenderer();
+        if (!ipcRenderer) {
+            alert('Esta opção está disponível somente no aplicativo.');
+            return;
+        }
+
+        setShowModelsModal(true);
+        setIsLoadingModels(true);
+        try {
+            const result = await ipcRenderer.invoke('list-cut-models');
+            if (!result.success) {
+                throw new Error(result.error || 'Não foi possível listar os modelos.');
+            }
+            setSavedModels(result.models);
+        } catch (error) {
+            setShowModelsModal(false);
+            alert('Não foi possível carregar os modelos: ' + error.message);
+        } finally {
+            setIsLoadingModels(false);
+        }
+    };
+
+    const loadCutConfigModel = async (fileName) => {
+        const ipcRenderer = getIpcRenderer();
+        try {
+            const result = await ipcRenderer.invoke('load-cut-model', fileName);
+            if (!result.success) {
+                throw new Error(result.error || 'Não foi possível abrir o modelo.');
+            }
+            const config = result.model?.config || result.model;
+            if (!isValidCutConfig(config)) {
+                throw new Error('O modelo selecionado é inválido.');
+            }
+
+            setCutConfig(config);
+            localStorage.setItem(CUT_CONFIG_STORAGE_KEY, JSON.stringify(config));
+            setLoadedModelName(result.fileName);
+            setShowModelsModal(false);
+            addProcessingLog(`Modelo carregado: ${result.fileName}`);
+        } catch (error) {
+            alert('Não foi possível carregar o modelo: ' + error.message);
+        }
     };
 
     const applyA4Preset = () => {
@@ -353,7 +507,9 @@ const CortarPDFTab = ({ isDarkMode }) => {
         }
 
         setIsProcessing(true);
+        setProcessingLogs([]);
         setProcessingStatus('Iniciando processamento da fila...');
+        setShowProgressModal(true);
 
         try {
             if (processMode === 'single') {
@@ -374,6 +530,15 @@ const CortarPDFTab = ({ isDarkMode }) => {
         } finally {
             setIsProcessing(false);
         }
+    };
+
+    const processSelectedFile = async (fileItem) => {
+        setProcessingLogs([]);
+        setProcessingStatus('Iniciando processamento...');
+        setShowProgressModal(true);
+        setIsProcessing(true);
+        await processSingleFile(fileItem);
+        setIsProcessing(false);
     };
 
     const processAllFiles = async () => {
@@ -462,13 +627,16 @@ const CortarPDFTab = ({ isDarkMode }) => {
     return (
         <div className="space-y-6">
             <div className="card">
-                <h2 className={`text-2xl font-bold mb-6 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
+                <h2 className={`text-2xl font-bold mb-4 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
                     ✂️ Cortar PDF em Etiquetas
                 </h2>
 
                 {/* Área de Upload */}
+                <div className={`text-sm font-semibold mb-2 ${isDarkMode ? 'text-blue-300' : 'text-blue-700'}`}>
+                    1. Selecione os PDFs
+                </div>
                 <div
-                    className={`border-2 border-dashed rounded-lg p-8 text-center mb-6 transition-colors ${
+                    className={`border-2 border-dashed rounded-lg p-5 text-center mb-5 transition-colors ${
                         isDarkMode
                             ? 'border-gray-600 hover:border-gray-500 bg-gray-800'
                             : 'border-gray-300 hover:border-gray-400 bg-gray-50'
@@ -476,14 +644,11 @@ const CortarPDFTab = ({ isDarkMode }) => {
                     onDragOver={handleDragOver}
                     onDrop={handleDrop}
                 >
-                    <div className="space-y-4">
-                        <div className="text-6xl">📄</div>
+                    <div className="space-y-2">
+                        <div className="text-4xl">📄</div>
                         <div>
                             <p className={`text-lg font-medium ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
                                 Arraste e solte um arquivo PDF aqui
-                            </p>
-                            <p className={`text-sm ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>
-                                ou clique para selecionar
                             </p>
                         </div>
                         <input
@@ -497,7 +662,7 @@ const CortarPDFTab = ({ isDarkMode }) => {
                         />
                         <label
                             htmlFor="pdf-file-input"
-                            className={`inline-block px-6 py-3 rounded-lg cursor-pointer transition-colors ${
+                            className={`inline-block px-5 py-2 rounded-lg cursor-pointer transition-colors ${
                                 isDarkMode
                                     ? 'bg-blue-600 hover:bg-blue-700 text-white'
                                     : 'bg-blue-500 hover:bg-blue-600 text-white'
@@ -568,7 +733,7 @@ const CortarPDFTab = ({ isDarkMode }) => {
                                     
                                     {fileItem.status === 'pending' && !isProcessing && (
                                         <button
-                                            onClick={() => processSingleFile(fileItem)}
+                                            onClick={() => processSelectedFile(fileItem)}
                                             className="btn-secondary text-xs px-3 py-1"
                                             disabled={!preview.isValid}
                                         >
@@ -595,6 +760,9 @@ const CortarPDFTab = ({ isDarkMode }) => {
                 )}
 
                 {/* Configurações */}
+                <div className={`text-sm font-semibold mb-2 ${isDarkMode ? 'text-blue-300' : 'text-blue-700'}`}>
+                    2. Defina a saída
+                </div>
                 <div className="grid md:grid-cols-2 gap-6 mb-6">
                     <div>
                         <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -670,22 +838,42 @@ const CortarPDFTab = ({ isDarkMode }) => {
                 </div>
 
                 {/* Configuração de Corte */}
+                <div className={`text-sm font-semibold mb-2 ${isDarkMode ? 'text-blue-300' : 'text-blue-700'}`}>
+                    3. Escolha ou ajuste o modelo
+                </div>
                 <div className={`p-4 rounded-lg border mb-6 ${
                     isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'
                 }`}>
-                    <div className="flex items-center justify-between gap-3 mb-4">
+                    <div className="flex items-start justify-between gap-4 mb-5">
                         <div>
                             <h3 className={`font-semibold ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
-                                Configuração do corte
+                                Modelo e configuração
                             </h3>
-                            <p className={`text-sm ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>
-                                Valores em pontos (pt). O padrão abaixo é o mesmo que estava fixo no código.
+                            <p className={`text-xs mt-1 ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>
+                                {loadedModelName ? `Modelo atual: ${loadedModelName}` : 'Nenhum arquivo de modelo selecionado'}
                             </p>
+                            <div className="flex items-center gap-2 mt-1 flex-wrap">
+                                <span className={`text-xs font-medium ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>Unidade:</span>
+                                {['mm', 'cm', 'in', 'pt'].map(u => (
+                                    <button
+                                        key={u}
+                                        type="button"
+                                        onClick={() => setUnit(u)}
+                                        className={`px-2 py-1 text-xs rounded font-medium transition-colors ${
+                                            unit === u
+                                                ? 'bg-blue-600 text-white'
+                                                : isDarkMode ? 'bg-gray-700 text-gray-300 hover:bg-gray-600' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                                        }`}
+                                    >
+                                        {UNIT_LABEL[u]}
+                                    </button>
+                                ))}
+                            </div>
                         </div>
                         <div className="flex flex-wrap justify-end gap-2">
                             <button
                                 type="button"
-                                onClick={saveCutConfigModel}
+                                onClick={() => setShowSaveModelModal(true)}
                                 className="btn-primary text-sm"
                                 disabled={isProcessing}
                             >
@@ -693,11 +881,11 @@ const CortarPDFTab = ({ isDarkMode }) => {
                             </button>
                             <button
                                 type="button"
-                                onClick={loadCutConfigModel}
+                                onClick={openModelsModal}
                                 className="btn-secondary text-sm"
                                 disabled={isProcessing}
                             >
-                                Carregar modelo
+                                Restaurar modelo
                             </button>
                             <button
                                 type="button"
@@ -718,7 +906,7 @@ const CortarPDFTab = ({ isDarkMode }) => {
                         </div>
                     </div>
 
-                    <div className="grid lg:grid-cols-2 gap-6">
+                    <div className="grid lg:grid-cols-2 gap-6 items-start">
                         <div className="space-y-4">
                             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                                 {[
@@ -731,12 +919,11 @@ const CortarPDFTab = ({ isDarkMode }) => {
                                         <span className={`block text-xs font-medium mb-1 ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>
                                             {label}
                                         </span>
-                                        <input
-                                            type="number"
-                                            min="0"
-                                            step="0.01"
+                                        <NumericInput
                                             value={cutConfig[field]}
-                                            onChange={(event) => updateCutConfig(field, event.target.value)}
+                                            unit={unit}
+                                            min="0"
+                                            onChange={(value) => updateCutConfig(field, value)}
                                             disabled={isProcessing}
                                             className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
                                                 isDarkMode ? 'bg-gray-700 text-white border-gray-600' : 'bg-white text-gray-900 border-gray-300'
@@ -747,16 +934,41 @@ const CortarPDFTab = ({ isDarkMode }) => {
                             </div>
 
                             <div className="grid grid-cols-2 gap-3">
+                                <div className="col-span-2">
+                                    <span className={`block text-xs font-medium mb-1 ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>
+                                        Tamanho do papel
+                                    </span>
+                                    <select
+                                        value={PAPER_SIZES.find(p =>
+                                            Math.abs(p.w - toNumber(cutConfig.pageWidth)) < 1 &&
+                                            Math.abs(p.h - toNumber(cutConfig.pageHeight)) < 1
+                                        )?.label || 'custom'}
+                                        onChange={(e) => {
+                                            const paper = PAPER_SIZES.find(p => p.label === e.target.value);
+                                            if (paper) {
+                                                setCutConfig(prev => ({ ...prev, pageWidth: paper.w, pageHeight: paper.h }));
+                                            }
+                                        }}
+                                        disabled={isProcessing}
+                                        className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
+                                            isDarkMode ? 'bg-gray-700 text-white border-gray-600' : 'bg-white text-gray-900 border-gray-300'
+                                        }`}
+                                    >
+                                        <option value="custom" disabled>Personalizado</option>
+                                        {PAPER_SIZES.map(p => (
+                                            <option key={p.label} value={p.label}>{p.label}</option>
+                                        ))}
+                                    </select>
+                                </div>
                                 <label className="block">
                                     <span className={`block text-xs font-medium mb-1 ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>
                                         Largura da página para prévia
                                     </span>
-                                    <input
-                                        type="number"
-                                        min="1"
-                                        step="0.01"
+                                    <NumericInput
                                         value={cutConfig.pageWidth}
-                                        onChange={(event) => updateCutConfig('pageWidth', event.target.value)}
+                                        unit={unit}
+                                        min="0.001"
+                                        onChange={(value) => updateCutConfig('pageWidth', value)}
                                         disabled={isProcessing}
                                         className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
                                             isDarkMode ? 'bg-gray-700 text-white border-gray-600' : 'bg-white text-gray-900 border-gray-300'
@@ -767,12 +979,11 @@ const CortarPDFTab = ({ isDarkMode }) => {
                                     <span className={`block text-xs font-medium mb-1 ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>
                                         Altura da página para prévia
                                     </span>
-                                    <input
-                                        type="number"
-                                        min="1"
-                                        step="0.01"
+                                    <NumericInput
                                         value={cutConfig.pageHeight}
-                                        onChange={(event) => updateCutConfig('pageHeight', event.target.value)}
+                                        unit={unit}
+                                        min="0.001"
+                                        onChange={(value) => updateCutConfig('pageHeight', value)}
                                         disabled={isProcessing}
                                         className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
                                             isDarkMode ? 'bg-gray-700 text-white border-gray-600' : 'bg-white text-gray-900 border-gray-300'
@@ -781,38 +992,42 @@ const CortarPDFTab = ({ isDarkMode }) => {
                                 </label>
                             </div>
 
-                            <div className="space-y-2">
+                            <div className={`space-y-3 rounded-lg border p-3 ${
+                                isDarkMode ? 'border-gray-700 bg-gray-900' : 'border-gray-200 bg-gray-50'
+                            }`}>
                                 <div className={`text-sm font-medium ${isDarkMode ? 'text-gray-200' : 'text-gray-800'}`}>
-                                    Etiquetas dentro da área útil
+                                    Posição e tamanho das etiquetas
                                 </div>
                                 {cutConfig.labels.map((label, index) => (
-                                    <div key={index} className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                                    <div key={index}>
+                                        <div className={`text-xs font-semibold mb-2 ${isDarkMode ? 'text-blue-300' : 'text-blue-700'}`}>
+                                            Etiqueta {index + 1}
+                                        </div>
+                                        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                                         <label className="block">
                                             <span className={`block text-xs font-medium mb-1 ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>
-                                                Etiqueta {index + 1} - X
+                                                Posição X
                                             </span>
-                                            <input
-                                                type="number"
-                                                min="0"
-                                                step="0.01"
+                                            <NumericInput
                                                 value={label.x}
-                                                onChange={(event) => updateLabelConfig(index, 'x', event.target.value)}
-                                                disabled={isProcessing}
-                                                className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
-                                                    isDarkMode ? 'bg-gray-700 text-white border-gray-600' : 'bg-white text-gray-900 border-gray-300'
-                                                }`}
-                                            />
-                                        </label>
-                                        <label className="block">
-                                            <span className={`block text-xs font-medium mb-1 ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>
-                                                Etiqueta {index + 1} - Y
-                                            </span>
-                                            <input
-                                                type="number"
+                                                unit={unit}
                                                 min="0"
-                                                step="0.01"
+                                                onChange={(value) => updateLabelConfig(index, 'x', value)}
+                                                disabled={isProcessing}
+                                                className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
+                                                    isDarkMode ? 'bg-gray-700 text-white border-gray-600' : 'bg-white text-gray-900 border-gray-300'
+                                                }`}
+                                            />
+                                        </label>
+                                        <label className="block">
+                                            <span className={`block text-xs font-medium mb-1 ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>
+                                                Posição Y
+                                            </span>
+                                            <NumericInput
                                                 value={label.y}
-                                                onChange={(event) => updateLabelConfig(index, 'y', event.target.value)}
+                                                unit={unit}
+                                                min="0"
+                                                onChange={(value) => updateLabelConfig(index, 'y', value)}
                                                 disabled={isProcessing}
                                                 className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
                                                     isDarkMode ? 'bg-gray-700 text-white border-gray-600' : 'bg-white text-gray-900 border-gray-300'
@@ -821,14 +1036,13 @@ const CortarPDFTab = ({ isDarkMode }) => {
                                         </label>
                                         <label className="block">
                                             <span className={`block text-xs font-medium mb-1 ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>
-                                                Etiqueta {index + 1} - Largura
+                                                Largura
                                             </span>
-                                            <input
-                                                type="number"
-                                                min="0.01"
-                                                step="0.01"
+                                            <NumericInput
                                                 value={label.w}
-                                                onChange={(event) => updateLabelConfig(index, 'w', event.target.value)}
+                                                unit={unit}
+                                                min="0.001"
+                                                onChange={(value) => updateLabelConfig(index, 'w', value)}
                                                 disabled={isProcessing}
                                                 className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
                                                     isDarkMode ? 'bg-gray-700 text-white border-gray-600' : 'bg-white text-gray-900 border-gray-300'
@@ -837,33 +1051,33 @@ const CortarPDFTab = ({ isDarkMode }) => {
                                         </label>
                                         <label className="block">
                                             <span className={`block text-xs font-medium mb-1 ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>
-                                                Etiqueta {index + 1} - Altura
+                                                Altura
                                             </span>
-                                            <input
-                                                type="number"
-                                                min="0.01"
-                                                step="0.01"
+                                            <NumericInput
                                                 value={label.h}
-                                                onChange={(event) => updateLabelConfig(index, 'h', event.target.value)}
+                                                unit={unit}
+                                                min="0.001"
+                                                onChange={(value) => updateLabelConfig(index, 'h', value)}
                                                 disabled={isProcessing}
                                                 className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
                                                     isDarkMode ? 'bg-gray-700 text-white border-gray-600' : 'bg-white text-gray-900 border-gray-300'
                                                 }`}
                                             />
                                         </label>
+                                        </div>
                                     </div>
                                 ))}
                             </div>
                         </div>
 
-                        <div>
+                        <div className="lg:sticky lg:top-4">
                             {pdfPreviewUrl && (
                                 <div className={`rounded-lg border p-3 mb-4 ${isDarkMode ? 'bg-gray-900 border-gray-700' : 'bg-gray-50 border-gray-200'}`}>
                                     <div className={`flex items-center justify-between gap-3 mb-2 text-sm ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>
                                         <span>PDF selecionado</span>
                                         {pdfInfo?.success && (
                                             <span>
-                                                Página 1: {pdfInfo.firstPage.width.toFixed(2)} x {pdfInfo.firstPage.height.toFixed(2)} pt
+                                                Página 1: {fmt(pdfInfo.firstPage.width, unit)} x {fmt(pdfInfo.firstPage.height, unit)} {UNIT_LABEL[unit]}
                                             </span>
                                         )}
                                     </div>
@@ -940,7 +1154,7 @@ const CortarPDFTab = ({ isDarkMode }) => {
                                     </svg>
                                 </div>
                                 <div className={`mt-3 text-sm space-y-1 ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>
-                                    <div>Área útil: {preview.usableWidth.toFixed(2)} x {preview.usableHeight.toFixed(2)} pt</div>
+                                    <div>Área útil: {fmt(preview.usableWidth, unit)} x {fmt(preview.usableHeight, unit)} {UNIT_LABEL[unit]}</div>
                                     <div>Saída: {cutConfig.labels.length} etiqueta(s) por página</div>
                                     {!preview.isValid && (
                                         <div className="text-red-500 font-medium">
@@ -955,13 +1169,13 @@ const CortarPDFTab = ({ isDarkMode }) => {
 
                 {/* Resumo dos arquivos que serão gerados */}
                 {selectedFiles.length > 0 && (
-                    <div className={`p-4 rounded-lg mb-6 ${
+                    <details className={`p-4 rounded-lg mb-6 ${
                         isDarkMode ? 'bg-gray-800' : 'bg-blue-50'
                     }`}>
-                        <h4 className={`font-medium mb-3 ${isDarkMode ? 'text-blue-300' : 'text-blue-900'}`}>
-                            📝 Arquivos que serão gerados:
-                        </h4>
-                        <div className={`text-sm space-y-2 ${isDarkMode ? 'text-blue-200' : 'text-blue-800'}`}>
+                        <summary className={`font-medium cursor-pointer ${isDarkMode ? 'text-blue-300' : 'text-blue-900'}`}>
+                            Ver detalhes dos arquivos de saída
+                        </summary>
+                        <div className={`text-sm space-y-2 mt-3 ${isDarkMode ? 'text-blue-200' : 'text-blue-800'}`}>
                             <div>
                                 <strong>Modo de processamento:</strong> {processMode === 'single' ? 'Um arquivo por vez' : 'Todos os arquivos sequencialmente'}
                             </div>
@@ -991,11 +1205,15 @@ const CortarPDFTab = ({ isDarkMode }) => {
                                 </div>
                             </div>
                         </div>
-                    </div>
+                    </details>
                 )}
 
                 {/* Botões de ação */}
-                <div className="flex justify-end space-x-3">
+                <div className="flex items-center justify-between gap-3">
+                    <span className={`text-sm font-semibold ${isDarkMode ? 'text-blue-300' : 'text-blue-700'}`}>
+                        4. Processe os arquivos
+                    </span>
+                    <div className="flex space-x-3">
                     <button
                         onClick={() => {
                             clearSelectedFiles();
@@ -1016,44 +1234,148 @@ const CortarPDFTab = ({ isDarkMode }) => {
                         {isProcessing ? '⏳ Processando...' : 
                          processMode === 'single' ? '✂️ Processar Próximo' : '✂️ Processar Todos'}
                     </button>
+                    </div>
                 </div>
             </div>
 
-            {/* Painel de Progresso */}
-            {(isProcessing || processingLogs.length > 0) && (
-                <div className="card">
-                    <h3 className={`text-lg font-semibold mb-4 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
-                        📊 Progresso do Processamento
-                    </h3>
-
-                    <div className={`bg-gray-50 rounded-lg p-4 max-h-60 overflow-y-auto ${
-                        isDarkMode ? 'bg-gray-800' : ''
+            {/* Modal para salvar modelo */}
+            {showSaveModelModal && (
+                <div className="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50 p-4">
+                    <div className={`rounded-xl shadow-2xl max-w-md w-full p-6 ${
+                        isDarkMode ? 'bg-gray-800 text-white' : 'bg-white text-gray-900'
                     }`}>
-                        {processingLogs.length === 0 ? (
-                            <p className={`text-gray-500 text-sm ${isDarkMode ? 'text-gray-400' : ''}`}>
-                                Aguardando logs...
-                            </p>
-                        ) : (
-                            processingLogs.map((log, index) => (
+                        <h3 className="text-lg font-semibold">Salvar modelo de corte</h3>
+                        <p className={`text-sm mt-1 mb-5 ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>
+                            O modelo ficará disponível na biblioteca deste aplicativo.
+                        </p>
+                        <label className="block">
+                            <span className="block text-sm font-medium mb-2">Nome do modelo</span>
+                            <input
+                                type="text"
+                                autoFocus
+                                value={modelName}
+                                onChange={(event) => setModelName(event.target.value)}
+                                onKeyDown={(event) => {
+                                    if (event.key === 'Enter' && normalizeModelName(modelName)) {
+                                        saveCutConfigModel();
+                                    }
+                                }}
+                                placeholder="Ex.: Mercado Livre 4 etiquetas"
+                                className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 ${
+                                    isDarkMode ? 'bg-gray-700 border-gray-600' : 'bg-white border-gray-300'
+                                }`}
+                            />
+                        </label>
+                        {modelName && (
+                            <div className={`text-xs mt-2 ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>
+                                Arquivo: {normalizeModelName(modelName) || 'nome-invalido'}.json
+                            </div>
+                        )}
+                        <div className="flex justify-end gap-3 mt-6">
+                            <button type="button" onClick={() => setShowSaveModelModal(false)} className="btn-secondary">
+                                Cancelar
+                            </button>
+                            <button
+                                type="button"
+                                onClick={saveCutConfigModel}
+                                disabled={!normalizeModelName(modelName)}
+                                className="btn-primary disabled:opacity-50"
+                            >
+                                Salvar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Modal da biblioteca de modelos */}
+            {showModelsModal && (
+                <div className="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50 p-4">
+                    <div className={`rounded-xl shadow-2xl max-w-2xl w-full p-6 ${
+                        isDarkMode ? 'bg-gray-800 text-white' : 'bg-white text-gray-900'
+                    }`}>
+                        <div className="flex items-center justify-between mb-5">
+                            <div>
+                                <h3 className="text-lg font-semibold">Modelos salvos</h3>
+                                <p className={`text-sm mt-1 ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>
+                                    Selecione um modelo para aplicar suas configurações.
+                                </p>
+                            </div>
+                            <button type="button" onClick={() => setShowModelsModal(false)} className="text-2xl text-gray-400 hover:text-gray-600">
+                                ×
+                            </button>
+                        </div>
+                        <div className="space-y-2 max-h-96 overflow-y-auto">
+                            {isLoadingModels && <div className="text-sm text-gray-500 py-8 text-center">Carregando modelos...</div>}
+                            {!isLoadingModels && savedModels.length === 0 && (
+                                <div className={`rounded-lg border border-dashed p-8 text-center text-sm ${
+                                    isDarkMode ? 'border-gray-600 text-gray-400' : 'border-gray-300 text-gray-500'
+                                }`}>
+                                    Nenhum modelo salvo.
+                                </div>
+                            )}
+                            {!isLoadingModels && savedModels.map(model => (
+                                <button
+                                    key={model.fileName}
+                                    type="button"
+                                    onClick={() => loadCutConfigModel(model.fileName)}
+                                    className={`w-full flex items-center justify-between gap-4 rounded-lg border p-4 text-left transition-colors ${
+                                        isDarkMode
+                                            ? 'border-gray-700 hover:bg-gray-700'
+                                            : 'border-gray-200 hover:border-blue-300 hover:bg-blue-50'
+                                    }`}
+                                >
+                                    <span>
+                                        <span className="block font-medium">{model.name}</span>
+                                        <span className={`block text-xs mt-1 ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>
+                                            {new Date(model.updatedAt).toLocaleString('pt-BR')}
+                                        </span>
+                                    </span>
+                                    <span className="text-blue-500 font-medium text-sm">Usar modelo</span>
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Modal de progresso */}
+            {showProgressModal && (
+                <div className="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-40 p-4">
+                    <div className={`rounded-xl shadow-2xl max-w-2xl w-full p-6 ${
+                        isDarkMode ? 'bg-gray-800 text-white' : 'bg-white text-gray-900'
+                    }`}>
+                        <div className="flex items-start justify-between gap-4 mb-5">
+                            <div>
+                                <h3 className="text-lg font-semibold">Progresso do processamento</h3>
+                                <div className={`flex items-center mt-2 text-sm ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>
+                                    {isProcessing && <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-500 mr-2"></div>}
+                                    <span>{isProcessing ? processingStatus : 'Processamento finalizado.'}</span>
+                                </div>
+                            </div>
+                            {!isProcessing && (
+                                <button type="button" onClick={() => setShowProgressModal(false)} className="text-2xl text-gray-400 hover:text-gray-600">
+                                    ×
+                                </button>
+                            )}
+                        </div>
+                        <div className={`rounded-lg p-4 max-h-72 overflow-y-auto ${isDarkMode ? 'bg-gray-900' : 'bg-gray-50'}`}>
+                            {processingLogs.map((log, index) => (
                                 <div key={index} className={`text-sm mb-1 ${
                                     log.type === 'error' ? 'text-red-600' : (isDarkMode ? 'text-gray-300' : 'text-gray-700')
                                 }`}>
                                     <span className="text-gray-400">[{log.timestamp}]</span> {log.message}
                                 </div>
-                            ))
+                            ))}
+                        </div>
+                        {!isProcessing && (
+                            <div className="flex justify-end mt-5">
+                                <button type="button" onClick={() => setShowProgressModal(false)} className="btn-primary">
+                                    Concluir
+                                </button>
+                            </div>
                         )}
                     </div>
-
-                    {isProcessing && (
-                        <div className="mt-4">
-                            <div className="flex items-center">
-                                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-500 mr-2"></div>
-                                <span className={`text-sm ${isDarkMode ? 'text-gray-300' : 'text-gray-600'}`}>
-                                    {processingStatus}
-                                </span>
-                            </div>
-                        </div>
-                    )}
                 </div>
             )}
 

@@ -1,0 +1,304 @@
+.label-manager [data-theme='dark'] { color-scheme: dark; --background: #10131d; --panel: #1a1f2e; --text: #edf0f8; --muted: #a1abc2; --border: #353d52; --hover: #242c40; --accent: #aca6ff; --accent-hover: #c4bfff; --accent-soft: #302b50; --stage: #121723; --success: #84dbb2; --success-soft: #19382e; --warning: #f2c077; --warning-soft: #3b3023; --shadow: none; }
+.label-manager .app-shell { height: 100dvh; min-height: 0; display: flex; flex-direction: column; overflow: hidden; background: var(--background); color: var(--text); }
+.label-manager .app-header { position: sticky; top: 0; z-index: 20; flex-shrink: 0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px; padding: 22px 30px; background: var(--panel); border-bottom: 1px solid var(--border); }
+.label-manager .brand { display: flex; align-items: center; gap: 14px; }
+.label-manager .brand-mark { display: grid; place-items: center; width: 46px; height: 46px; background: var(--accent-soft); color: var(--accent); border-radius: 14px; }
+.label-manager .brand-mark svg { width: 27px; height: 27px; }
+.label-manager .brand h1 { font-size: 22px; line-height: 1.3; font-weight: 700; letter-spacing: -.6px; }
+.label-manager .brand p { color: var(--muted); font-size: 13px; margin-top: 4px; }
+.label-manager .header-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.label-manager .btn { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 42px; padding: 10px 17px; border: 1px solid transparent; border-radius: 9px; font-weight: 600; font-size: 13px; line-height: 1.35; text-decoration: none; transition: background .15s, border-color .15s; }
+.label-manager .btn svg { width: 18px; height: 18px; flex: none; }
+.label-manager .btn-primary { background: var(--accent); color: #fff; box-shadow: 0 2px 3px #20205012; }
+.label-manager [data-theme='dark'] .btn-primary { color: #191332; }
+.label-manager .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+.label-manager .btn-secondary { background: var(--panel); border-color: var(--border); color: var(--text); box-shadow: var(--shadow); }
+.label-manager .btn-secondary:hover:not(:disabled) { background: var(--hover); border-color: var(--muted); }
+.label-manager .btn-small { min-height: 34px; padding: 7px 11px; font-size: 12px; border-radius: 7px; }
+.label-manager .icon-button { display: inline-grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--border); border-radius: 9px; background: var(--panel); color: var(--text); font-size: 22px; flex: none; }
+.label-manager .icon-button:hover:not(:disabled) { background: var(--hover); }
+.label-manager .workspace { width: 100%; flex: 1; min-height: 0; overflow-y: auto; scrollbar-gutter: stable; overscroll-behavior-y: contain; padding: 24px max(30px, calc((100% - 1620px) / 2)); }
+.label-manager .document-layout { display: grid; grid-template-columns: 350px minmax(0, 1fr); gap: 22px; align-items: start; }
+.label-manager .library-panel, .label-manager .preview-panel, .label-manager .history-panel, .label-manager .activity-card { border: 1px solid var(--border); border-radius: 14px; background: var(--panel); box-shadow: var(--shadow); }
+.label-manager .library-panel { overflow: hidden; }
+.label-manager .panel-heading { display: flex; align-items: center; justify-content: space-between; padding: 21px 20px 16px; gap: 12px; }
+.label-manager .panel-heading h2 { font-size: 16px; font-weight: 700; }
+.label-manager .panel-heading p { color: var(--muted); font-size: 12px; margin-top: 4px; }
+.label-manager .count-pill { background: var(--hover); border: 1px solid var(--border); min-width: 33px; padding: 4px 9px; border-radius: 8px; font-size: 12px; font-weight: 600; text-align: center; }
+.label-manager .library-tools { padding: 0 18px 12px; }
+.label-manager .search-field { display: flex; align-items: center; gap: 9px; padding: 0 11px; min-height: 42px; border: 1px solid var(--border); border-radius: 8px; background: var(--background); }
+.label-manager .search-field:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+.label-manager .search-field svg { width: 17px; height: 17px; color: var(--muted); flex: none; }
+.label-manager .search-field input { width: 100%; min-width: 0; outline: none; background: none; color: var(--text); border: none; padding: 10px 0; font-size: 13px; }
+.label-manager .search-field input::placeholder { color: var(--muted); }
+.label-manager .filters { margin-top: 12px; }
+.label-manager .filter-toggle { color: var(--muted); font-size: 12px; padding: 5px 0; font-weight: 600; }
+.label-manager .filter-dot { display: inline-block; width: 6px; height: 6px; margin-left: 8px; background: var(--accent); border-radius: 50%; }
+.label-manager .filter-fields { display: grid; gap: 12px; margin-top: 10px; padding: 13px; background: var(--background); border-radius: 9px; }
+.label-manager .field { display: grid; gap: 7px; min-width: 0; color: var(--text); font-size: 12px; font-weight: 600; }
+.label-manager .field input, .label-manager .field select { width: 100%; min-width: 0; min-height: 41px; padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); color: var(--text); font-size: 13px; font-weight: 400; }
+.label-manager .field select { padding-right: 25px; }
+.label-manager .selection-toolbar { padding: 12px 18px; background: var(--background); border-block: 1px solid var(--border); }
+.label-manager .selection-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+.label-manager .selection-toolbar p { color: var(--muted); font-size: 12px; margin-top: 9px; }
+.label-manager .label-list { margin: 0; padding: 8px; list-style: none; max-height: 51vh; min-height: 150px; overflow-y: auto; }
+.label-manager .label-item { display: flex; align-items: center; border: 1px solid transparent; border-radius: 9px; margin-bottom: 4px; min-width: 0; }
+.label-manager .label-item:hover { background: var(--hover); }
+.label-manager .label-item.active { border-color: var(--accent); background: var(--accent-soft); }
+.label-manager .label-item.selected:not(.active) { background: var(--hover); }
+.label-manager .label-checkbox { display: flex; align-items: center; padding: 11px 12px; cursor: pointer; }
+.label-manager input[type='checkbox'] { width: 17px; height: 17px; accent-color: var(--accent); cursor: pointer; flex: none; }
+.label-manager .label-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; text-align: left; padding: 10px 0; background: none; border: none; color: var(--text); }
+.label-manager .file-status-dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--muted); }
+.label-manager .file-status-dot.ready { background: var(--success); }
+.label-manager .file-status-dot.working { background: var(--accent); }
+.label-manager .file-status-dot.attention { background: var(--warning); }
+.label-manager .label-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; }
+.label-manager .label-chevron { font-size: 23px; color: var(--muted); padding: 0 10px; }
+.label-manager .status-badge { display: inline-flex; align-items: center; align-self: start; gap: 6px; padding: 3px 7px; border-radius: 5px; font-size: 10px; font-weight: 500; background: var(--hover); color: var(--muted); }
+.label-manager .status-badge > span { width: 5px; height: 5px; background: currentColor; border-radius: 50%; }
+.label-manager .status-badge.ready { background: var(--success-soft); color: var(--success); }
+.label-manager .status-badge.working { background: var(--accent-soft); color: var(--accent); }
+.label-manager .status-badge.attention { background: var(--warning-soft); color: var(--warning); }
+.label-manager .library-footer { border-top: 1px solid var(--border); padding: 16px 18px; }
+.label-manager .library-footer .btn { width: 100%; }
+.label-manager .library-footer .btn + .btn { margin-top: 8px; }
+.label-manager .library-footer p { text-align: center; color: var(--muted); font-size: 11px; margin-top: 8px; }
+.label-manager .preview-panel { min-width: 0; overflow: hidden; }
+.label-manager .preview-heading { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; padding: 20px 23px; border-bottom: 1px solid var(--border); }
+.label-manager .preview-heading > div:first-child { flex: 1; min-width: 0; }
+.label-manager .eyebrow { font-size: 10px; letter-spacing: 1.3px; font-weight: 700; color: var(--muted); }
+.label-manager .preview-heading h2 { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; margin-top: 4px; }
+.label-manager .label-navigation { display: flex; flex-wrap: wrap; gap: 7px; }
+.label-manager .preview-placeholder { min-height: 460px; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 14px; text-align: center; padding: 40px 28px; background: var(--background); }
+.label-manager .preview-placeholder h3 { font-weight: 600; font-size: 18px; }
+.label-manager .preview-placeholder > p { max-width: 370px; color: var(--muted); font-size: 13px; line-height: 1.7; }
+.label-manager .paper-outline { height: 115px; width: 86px; border: 2px solid var(--border); background: var(--panel); border-radius: 8px; padding: 20px 13px; margin-bottom: 9px; box-shadow: 4px 5px 0 var(--border); transform: rotate(-5deg); }
+.label-manager .paper-outline span { display: block; height: 4px; background: var(--border); margin-bottom: 8px; border-radius: 2px; }
+.label-manager .paper-outline span:nth-child(2) { width: 65%; }
+.label-manager .paper-outline b { display: block; height: 20px; margin-top: 14px; opacity: .65; background: repeating-linear-gradient(90deg, var(--muted) 0 2px, transparent 2px 4px, var(--muted) 4px 5px, transparent 5px 8px); }
+.label-manager .preview-footer { padding: 13px 22px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; border-top: 1px solid var(--border); }
+.label-manager .preview-footer > span { color: var(--muted); font-size: 12px; }
+.label-manager .problem-details { max-width: 100%; padding: 12px; text-align: left; color: var(--warning); font-size: 12px; }
+.label-manager .problem-details p { max-width: 650px; margin-top: 10px; overflow-wrap: anywhere; }
+.label-manager .pdf-viewer { width: 100%; min-width: 0; }
+.label-manager .pdf-toolbar { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 9px; padding: 12px; border-bottom: 1px solid var(--border); background: var(--background); font-size: 12px; }
+.label-manager .zoom-value { min-width: 44px; text-align: center; margin-left: 4px; }
+.label-manager .pdf-stage { display: flex; min-height: 430px; max-height: 66vh; padding: 32px; overflow: auto; background: var(--stage); }
+.label-manager .pdf-stage canvas { margin: auto; flex-shrink: 0; background: #fff; box-shadow: 0 7px 25px #0e163529; }
+.label-manager .pdf-stage canvas[hidden] { display: none; }
+.label-manager .viewer-message { padding: 24px; text-align: center; font-size: 13px; }
+.label-manager .viewer-message details { margin-top: 12px; font-size: 12px; color: var(--muted); }
+.label-manager .activity-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; margin-bottom: 22px; }
+.label-manager .activity-card { padding: 18px 20px; min-width: 0; }
+.label-manager .activity-heading { display: flex; align-items: center; gap: 11px; }
+.label-manager .activity-heading > div { flex: 1; min-width: 0; }
+.label-manager .activity-heading h2 { font-size: 13px; font-weight: 700; }
+.label-manager .activity-heading p { margin-top: 3px; font-size: 11px; color: var(--muted); overflow-wrap: anywhere; }
+.label-manager .activity-heading > strong { font-size: 14px; font-weight: 600; }
+.label-manager .step-number { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; font-weight: 700; background: var(--accent-soft); color: var(--accent); flex: none; }
+.label-manager .step-complete { background: var(--success-soft); color: var(--success); }
+.label-manager progress { width: 100%; display: block; height: 6px; border: none; border-radius: 8px; overflow: hidden; margin: 16px 0 11px; background: var(--border); accent-color: var(--accent); }
+.label-manager progress::-webkit-progress-bar { background: var(--border); border-radius: 8px; }
+.label-manager progress::-webkit-progress-value { background: var(--accent); border-radius: 8px; transition: width .2s; }
+.label-manager .activity-summary { font-size: 12px; font-weight: 500; }
+.label-manager .activity-message, .label-manager .current-file { color: var(--muted); font-size: 12px; line-height: 1.6; margin-top: 5px; overflow-wrap: anywhere; }
+.label-manager .activity-details { color: var(--muted); font-size: 11px; margin-top: 9px; }
+.label-manager .activity-details p { margin-top: 6px; overflow-wrap: anywhere; }
+.label-manager .activity-actions { margin-top: 10px; }
+.label-manager .activity-actions .activity-details { display: block; }
+.label-manager .history-panel { margin-top: 22px; }
+.label-manager .history-panel > summary { padding: 16px 20px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.label-manager .history-panel > summary span { font-size: 11px; background: var(--hover); border-radius: 5px; margin-left: 8px; padding: 2px 6px; }
+.label-manager .history-content { border-top: 1px solid var(--border); padding: 4px 20px; font-size: 12px; color: var(--muted); }
+.label-manager .history-content > p { padding: 14px 0; }
+.label-manager .history-content ul { list-style: none; padding: 0; margin: 0; max-height: 250px; overflow: auto; }
+.label-manager .history-content li { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 14px 0; border-bottom: 1px solid var(--border); }
+.label-manager .history-content li:last-child { border-bottom: none; }
+.label-manager .history-content strong { color: var(--text); font-weight: 600; overflow-wrap: anywhere; }
+.label-manager .history-content p { margin-top: 4px; overflow-wrap: anywhere; }
+.label-manager .history-content details { margin-top: 7px; }
+.label-manager .app-footer { flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 15px; min-height: 33px; padding: 7px 24px; border-top: 1px solid var(--border); background: var(--panel); font-size: 11px; line-height: 1.5; color: var(--muted); }
+.label-manager .welcome-panel { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 70px 24px; background: var(--panel); border: 1px solid var(--border); border-radius: 16px; }
+.label-manager .welcome-icon { display: grid; place-items: center; width: 76px; height: 76px; color: var(--accent); background: var(--accent-soft); border-radius: 22px; margin-bottom: 24px; }
+.label-manager .welcome-icon svg { width: 35px; height: 35px; }
+.label-manager .welcome-panel h2 { font-size: 26px; font-weight: 650; letter-spacing: -.6px; margin: 10px 0; }
+.label-manager .welcome-panel > p { color: var(--muted); line-height: 1.8; font-size: 14px; }
+.label-manager .welcome-panel > .btn { margin: 24px 0 15px; }
+.label-manager .welcome-panel .welcome-hint { font-size: 12px; }
+.label-manager .empty-list { padding: 35px 18px; text-align: center; }
+.label-manager .empty-list strong { font-size: 13px; font-weight: 600; }
+.label-manager .empty-list p { font-size: 12px; color: var(--muted); margin: 8px 0 16px; }
+.label-manager .notice { display: flex; justify-content: space-between; align-items: start; gap: 15px; border: 1px solid var(--border); border-radius: 10px; padding: 15px 18px; margin-bottom: 18px; font-size: 13px; }
+.label-manager .notice-error { background: var(--warning-soft); color: var(--warning); }
+.label-manager .notice details { font-size: 12px; margin-top: 7px; }
+.label-manager .notice p { margin-top: 8px; overflow-wrap: anywhere; }
+.label-manager .notice .icon-button { width: 28px; height: 28px; background: transparent; color: inherit; border-color: currentColor; }
+.label-manager .settings-dialog { width: min(580px, calc(100vw - 32px)); max-height: calc(100vh - 48px); margin: auto; padding: 0; border: 1px solid var(--border); border-radius: 16px; color: var(--text); background: var(--panel); box-shadow: 0 20px 80px #0003; }
+.label-manager .settings-dialog::backdrop { background: #131a3266; backdrop-filter: blur(3px); }
+.label-manager .dialog-header { display: flex; align-items: start; justify-content: space-between; gap: 15px; padding: 23px 25px; border-bottom: 1px solid var(--border); }
+.label-manager .dialog-header h2 { font-size: 21px; font-weight: 700; }
+.label-manager .dialog-header p { color: var(--muted); font-size: 12px; margin-top: 5px; }
+.label-manager .dialog-body { padding: 22px 25px; }
+.label-manager .dialog-body fieldset { margin: 0 0 25px; padding: 0; border: 0; min-width: 0; }
+.label-manager .dialog-body legend { font-size: 13px; font-weight: 700; margin-bottom: 8px; }
+.label-manager .field-help { font-size: 12px; line-height: 1.6; color: var(--muted); margin: 5px 0 10px; }
+.label-manager .size-options { display: flex; flex-wrap: wrap; gap: 9px; margin: 14px 0; }
+.label-manager .size-option { border: 1px solid var(--border); border-radius: 9px; padding: 12px 17px; font-size: 13px; font-weight: 600; color: var(--text); background: var(--panel); }
+.label-manager .size-option:hover { background: var(--hover); }
+.label-manager .size-option.chosen { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.label-manager .custom-size { font-size: 12px; color: var(--muted); margin: 12px 0; }
+.label-manager .field-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 10px; padding: 15px 0 5px; }
+.label-manager .field-row > span { padding-bottom: 12px; }
+.label-manager .check-setting { display: flex; align-items: flex-start; gap: 11px; font-size: 13px; }
+.label-manager .check-setting input { margin-top: 3px; }
+.label-manager .check-setting strong { display: block; font-weight: 600; }
+.label-manager .check-setting small { display: block; color: var(--muted); font-size: 12px; line-height: 1.6; margin-top: 5px; }
+.label-manager .folder-setting { display: flex; align-items: start; flex-direction: column; gap: 10px; padding: 13px; border: 1px solid var(--border); border-radius: 9px; }
+.label-manager .folder-setting > span { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; max-width: 100%; }
+.label-manager .privacy-note { font-size: 12px; color: var(--muted); border-top: 1px solid var(--border); padding-top: 16px; }
+.label-manager .privacy-note p { margin-top: 10px; line-height: 1.7; }
+.label-manager .dialog-footer { position: sticky; bottom: 0; display: flex; justify-content: flex-end; gap: 10px; padding: 17px 25px; border-top: 1px solid var(--border); background: var(--panel); }
+.label-manager .inline-error { font-size: 12px; color: var(--warning); margin-top: 16px; overflow-wrap: anywhere; }
+.label-manager .print-refresh { margin: 12px 0 20px; }
+.label-manager .queue-tabs { display: flex; gap: 5px; margin: 0 16px; padding: 4px; border: 1px solid var(--border); border-radius: 10px; background: var(--background); }
+.label-manager .queue-tabs button { display: flex; flex: 1; align-items: center; justify-content: center; gap: 5px; min-height: 38px; padding: 6px; border: 1px solid transparent; border-radius: 7px; color: var(--muted); font-size: 11px; font-weight: 600; }
+.label-manager .queue-tabs button[aria-pressed='true'] { border-color: var(--border); background: var(--panel); color: var(--accent); box-shadow: var(--shadow); }
+.label-manager .queue-tabs b { font-size: 10px; font-weight: 600; }
+.label-manager .queue-explanation { margin: 10px 18px 15px; font-size: 11px; line-height: 1.6; color: var(--muted); }
+.label-manager .queue-mark-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+.label-manager .print-copies { max-width: 260px; }
+.label-manager .print-summary { margin-top: 22px; padding: 15px; border: 1px solid var(--border); border-radius: 10px; background: var(--background); font-size: 12px; line-height: 1.7; }
+.label-manager .print-summary strong { font-weight: 600; }
+.label-manager .print-summary p { margin-top: 7px; color: var(--muted); }
+.label-manager .history-dialog { width: min(700px, calc(100vw - 32px)); }
+.label-manager .history-dialog .dialog-header h2, .label-manager .progress-dialog .dialog-header h2 { margin-top: 5px; }
+.label-manager .history-switch { display: flex; gap: 5px; padding: 5px; margin: 20px 24px 10px; background: var(--background); border: 1px solid var(--border); border-radius: 10px; }
+.label-manager .history-switch button { flex: 1; min-height: 40px; padding: 9px 12px; color: var(--muted); border: 1px solid transparent; border-radius: 7px; font-size: 13px; font-weight: 600; }
+.label-manager .history-switch button[aria-pressed='true'] { background: var(--panel); color: var(--accent); border-color: var(--border); box-shadow: var(--shadow); }
+.label-manager .history-switch button > span { display: inline-block; font-size: 11px; padding: 1px 6px; margin-left: 6px; background: var(--hover); border-radius: 5px; }
+.label-manager .history-dialog-content { padding: 0 24px 18px; min-height: 200px; max-height: min(440px, 52vh); overflow-y: auto; }
+.label-manager .history-timeline { list-style: none; padding: 0; margin: 0; }
+.label-manager .history-timeline > li { display: flex; gap: 13px; padding: 20px 0; border-bottom: 1px solid var(--border); }
+.label-manager .history-timeline > li:last-child { border-bottom: none; }
+.label-manager .history-symbol { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 10px; background: var(--success-soft); color: var(--success); font-size: 15px; font-weight: 700; }
+.label-manager .history-symbol-warning { background: var(--warning-soft); color: var(--warning); }
+.label-manager .history-record { flex: 1; min-width: 0; }
+.label-manager .history-record-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.label-manager .history-record-heading > strong { font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+.label-manager .history-state { flex: none; padding: 3px 8px; border-radius: 5px; background: var(--success-soft); color: var(--success); font-size: 10px; font-weight: 600; }
+.label-manager .history-state.attention { background: var(--warning-soft); color: var(--warning); }
+.label-manager .history-record time { display: block; font-size: 11px; color: var(--muted); margin-top: 6px; }
+.label-manager .history-record > p { font-size: 12px; color: var(--muted); margin-top: 9px; line-height: 1.6; }
+.label-manager .history-error { margin-top: 12px; border: 1px solid var(--border); border-radius: 7px; font-size: 12px; color: var(--muted); }
+.label-manager .history-error > summary { padding: 9px 11px; }
+.label-manager .history-error[open] { background: var(--background); }
+.label-manager .history-error p { padding: 0 12px 12px; line-height: 1.7; overflow-wrap: anywhere; }
+.label-manager .history-empty { display: flex; min-height: 210px; flex-direction: column; justify-content: center; text-align: center; gap: 10px; }
+.label-manager .history-empty strong { font-size: 15px; font-weight: 600; }
+.label-manager .history-empty p { font-size: 12px; color: var(--muted); line-height: 1.7; }
+.label-manager .progress-dialog { width: min(610px, calc(100vw - 32px)); }
+.label-manager .progress-dialog-content { padding: 0 24px; max-height: 58vh; overflow-y: auto; }
+.label-manager .progress-dialog-content .activity-card { padding: 22px 0; border: none; border-bottom: 1px solid var(--border); border-radius: 0; box-shadow: none; }
+.label-manager .progress-dialog-content .activity-card:last-child { border-bottom: none; }
+.label-manager .progress-dialog-content .activity-heading h2 { font-size: 14px; }
+.label-manager .progress-dialog-content .activity-heading > strong { color: var(--accent); font-size: 17px; }
+.label-manager .progress-dialog .dialog-footer { align-items: center; flex-wrap: wrap; gap: 14px; }
+.label-manager .progress-footer-note { flex: 1; min-width: 150px; font-size: 11px; color: var(--muted); line-height: 1.7; }
+.label-manager .activity-indicator { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.label-manager .workspace-home { max-width: 1400px; margin: 0 auto; }
+.label-manager .explorer-intro { margin: 15px 0 30px; }
+.label-manager .explorer-intro h2 { margin: 8px 0 10px; font-size: 28px; font-weight: 650; letter-spacing: -.7px; }
+.label-manager .explorer-intro > p { font-size: 14px; line-height: 1.8; color: var(--muted); max-width: 650px; }
+.label-manager .explorer-layout { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 28px; align-items: start; }
+.label-manager .folder-sidebar { padding: 24px; border: 1px solid var(--border); border-radius: 14px; background: var(--panel); }
+.label-manager .folder-illustration { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 16px; background: var(--accent-soft); color: var(--accent); margin-bottom: 20px; }
+.label-manager .folder-illustration svg { width: 32px; height: 32px; }
+.label-manager .folder-sidebar h3 { font-size: 17px; font-weight: 650; overflow-wrap: anywhere; }
+.label-manager .folder-sidebar > p { color: var(--muted); font-size: 12px; line-height: 1.7; margin: 10px 0 20px; overflow-wrap: anywhere; }
+.label-manager .folder-sidebar > .btn { width: 100%; }
+.label-manager .folder-sidebar > small { display: block; font-size: 11px; line-height: 1.6; color: var(--muted); margin-top: 14px; }
+.label-manager .explorer-content { min-width: 0; }
+.label-manager .explorer-section-heading { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+.label-manager .explorer-section-heading h3 { font-size: 16px; font-weight: 650; }
+.label-manager .explorer-section-heading > span, .label-manager .explorer-section-heading p { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.label-manager .recent-section { margin-bottom: 30px; }
+.label-manager .recent-files { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 10px; }
+.label-manager .recent-file { display: flex; align-items: flex-start; gap: 11px; min-width: 0; padding: 16px; border: 1px solid var(--border); border-radius: 11px; background: var(--panel); text-align: left; color: var(--text); }
+.label-manager .recent-file:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); }
+.label-manager .recent-file > span:nth-child(2) { flex: 1; min-width: 0; }
+.label-manager .recent-file strong { display: block; overflow-wrap: anywhere; font-size: 12px; font-weight: 600; line-height: 1.5; }
+.label-manager .recent-file small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 10px; margin: 4px 0 8px; }
+.label-manager .recent-file time { font-size: 10px; color: var(--muted); }
+.label-manager .recent-file > b { color: var(--muted); font-size: 16px; font-weight: 400; }
+.label-manager .zip-file-icon { display: grid; place-items: center; flex: none; width: 36px; height: 42px; border: 1px solid var(--border); border-radius: 7px; color: var(--accent); background: var(--accent-soft); font-size: 10px; font-weight: 700; letter-spacing: .6px; }
+.label-manager .folder-files { padding: 23px; border: 1px solid var(--border); border-radius: 14px; background: var(--panel); }
+.label-manager .explorer-search { margin-bottom: 15px; }
+.label-manager .workspace-file-list { list-style: none; padding: 0; margin: 0; }
+.label-manager .workspace-file-list li + li { border-top: 1px solid var(--border); }
+.label-manager .workspace-file-list button { width: 100%; display: flex; align-items: center; gap: 14px; padding: 17px 9px; text-align: left; border-radius: 8px; color: var(--text); }
+.label-manager .workspace-file-list button:hover:not(:disabled) { background: var(--hover); }
+.label-manager .workspace-file-info { flex: 1; min-width: 0; }
+.label-manager .workspace-file-info strong { display: block; font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+.label-manager .workspace-file-info small { display: block; color: var(--muted); font-size: 11px; margin-top: 7px; }
+.label-manager .workspace-file-open { flex: none; color: var(--accent); font-size: 12px; font-weight: 600; }
+.label-manager .workspace-file-open b { margin-left: 10px; font-weight: 400; }
+.label-manager .explorer-empty { display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 14px; min-height: 300px; padding: 35px 10px; text-align: center; }
+.label-manager .explorer-empty > svg { width: 45px; height: 45px; color: var(--muted); margin-bottom: 5px; }
+.label-manager .explorer-empty strong { font-size: 16px; font-weight: 600; }
+.label-manager .explorer-empty p { max-width: 350px; color: var(--muted); font-size: 12px; line-height: 1.8; }
+.label-manager .explorer-error { color: var(--warning); background: var(--warning-soft); border-radius: 8px; padding: 14px; margin-bottom: 16px; font-size: 12px; line-height: 1.7; }
+.label-manager .explorer-error details { margin-top: 8px; overflow-wrap: anywhere; }
+.label-manager .file-breadcrumb { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; font-size: 13px; min-width: 0; }
+.label-manager .file-breadcrumb > span { color: var(--muted); }
+.label-manager .file-breadcrumb > strong { min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+.label-manager .document-kind-tabs { display: flex; gap: 4px; margin: 12px 12px 0; padding: 4px; background: var(--background); border-radius: 10px; }
+.label-manager .document-kind-tabs button { flex: 1; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px; min-height: 44px; padding: 9px 6px; font-size: 12px; font-weight: 600; border: 1px solid transparent; border-radius: 7px; color: var(--muted); }
+.label-manager .document-kind-tabs button[aria-pressed='true'] { background: var(--panel); border-color: var(--border); color: var(--accent); box-shadow: var(--shadow); }
+.label-manager .document-kind-tabs b { font-weight: 600; font-size: 10px; padding: 1px 5px; background: var(--hover); border-radius: 4px; }
+.label-manager .queue-filter { display: flex; align-items: center; gap: 10px; margin-top: 11px; color: var(--muted); font-size: 12px; }
+.label-manager .queue-filter select { flex: 1; min-width: 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: 7px; background: var(--panel); color: var(--text); }
+.label-manager .simple-selection { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+.label-manager .select-all-label { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; cursor: pointer; }
+.label-manager .selected-count { font-size: 11px; color: var(--muted); }
+.label-manager .selection-options { width: 100%; color: var(--muted); font-size: 11px; }
+.label-manager .document-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.label-manager .document-actions .btn { flex: 1 1 100px; width: auto; }
+.label-manager .document-actions .btn + .btn { margin-top: 0; }
+.label-manager .document-actions > p { flex-basis: 100%; margin: 0; }
+.label-manager .app-options { position: relative; }
+.label-manager .app-options > summary { list-style: none; }
+.label-manager .app-options > summary::-webkit-details-marker { display: none; }
+.label-manager .app-options-list { position: absolute; right: 0; top: calc(100% + 7px); z-index: 30; min-width: 190px; padding: 6px; border: 1px solid var(--border); border-radius: 10px; background: var(--panel); box-shadow: 0 7px 24px #10182920; }
+.label-manager .app-options-list button { display: block; width: 100%; text-align: left; padding: 10px 12px; border-radius: 6px; font-size: 13px; color: var(--text); }
+.label-manager .app-options-list button:hover { background: var(--hover); }
+@media (max-width: 1000px) { .label-manager .explorer-layout { grid-template-columns: 220px minmax(0, 1fr); gap: 18px; } .label-manager .folder-sidebar, .label-manager .folder-files { padding: 18px; } .label-manager .workspace-file-open { font-size: 0; } .label-manager .workspace-file-open b { font-size: 19px; margin-left: 0; } }
+@media (max-width: 760px) { .label-manager .explorer-layout { grid-template-columns: 1fr; } .label-manager .folder-sidebar { display: grid; grid-template-columns: 48px 1fr; gap: 8px 14px; } .label-manager .folder-illustration { width: 48px; height: 48px; grid-row: span 2; margin: 0; } .label-manager .folder-sidebar > p { margin: 0; } .label-manager .folder-sidebar > .btn, .label-manager .folder-sidebar > small { grid-column: 1 / -1; } .label-manager .explorer-intro h2 { font-size: 23px; } }
+@media (max-width: 1100px) { .label-manager .app-header { padding: 20px; } .label-manager .workspace { padding: 20px; } .label-manager .brand p { display: none; } .label-manager .document-layout { grid-template-columns: 310px minmax(0, 1fr); gap: 16px; } .label-manager .header-actions { gap: 7px; } .label-manager .header-actions > .btn { padding-inline: 12px; } .label-manager .preview-heading { padding: 17px; } }
+@media (max-width: 760px) { .label-manager .document-layout { grid-template-columns: 1fr; } .label-manager .app-header { align-items: start; } .label-manager .header-actions { width: 100%; } .label-manager .header-actions > .btn-primary { margin-left: auto; } .label-manager .workspace { padding: 14px; } .label-manager .label-list { max-height: 330px; } .label-manager .preview-placeholder { min-height: 300px; } .label-manager .pdf-stage { padding: 18px; min-height: 300px; } .label-manager .app-footer { padding: 7px 14px; font-size: 10px; } .label-manager .welcome-panel { padding: 45px 18px; } .label-manager .dialog-body, .label-manager .dialog-header { padding: 20px; } }
+@media (prefers-reduced-motion: reduce) { .label-manager *, .label-manager *::before, .label-manager *::after { scroll-behavior: auto !important; transition: none !important; } }
+
+/* Keep the document sidebar and its actions visible while its list scrolls. */
+.label-manager .workspace-documents { display: flex; flex-direction: column; overflow: hidden; padding: 24px 30px 0; }
+.label-manager .workspace-documents .file-breadcrumb { flex: none; }
+.label-manager .workspace-documents .document-layout { flex: 1; min-height: 0; align-items: stretch; }
+.label-manager .workspace-documents .library-panel { display: flex; flex-direction: column; min-height: 0; height: 100%; }
+.label-manager .workspace-documents .library-panel > :not(.label-list) { flex-shrink: 0; }
+.label-manager .workspace-documents .label-list { flex: 1; min-height: 0; max-height: none; overflow-y: auto; overscroll-behavior: contain; }
+.label-manager .workspace-documents .preview-panel { min-height: 0; overflow-y: auto; }
+.label-manager .library-tools { display: flex; align-items: center; gap: 8px; padding-top: 14px; }
+.label-manager .library-tools .search-field { flex: 1; min-width: 0; }
+.label-manager .queue-filter { flex: none; margin-top: 0; gap: 6px; }
+.label-manager .queue-filter select { width: 112px; }
+@media (max-width: 1100px) {
+  .label-manager .workspace-documents { padding: 20px 20px 0; }
+}
+@media (max-width: 760px) {
+  .label-manager .workspace-documents { display: block; overflow-y: auto; padding: 14px; }
+  .label-manager .workspace-documents .file-breadcrumb { padding: 0; }
+  .label-manager .workspace-documents .document-layout { display: grid; padding-right: 0; }
+  .label-manager .workspace-documents .library-panel { height: min(70dvh, 620px); border-left: 1px solid var(--border); border-radius: 14px; }
+  .label-manager .workspace-documents .preview-panel { overflow-y: visible; }
+}
+
+.label-manager .app-shell {height:calc(100vh - 120px)}

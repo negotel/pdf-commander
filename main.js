@@ -36,13 +36,13 @@ function createWindow() {
             contextIsolation: false,
             enableRemoteModule: true
         },
-        title: 'PDF Commander',
+        title: 'Central de Etiquetas e PDFs',
         show: true,
         center: true,
         resizable: true,
         alwaysOnTop: false,
         fullscreen: false, // Não ocupar toda a tela (barra de tarefas)
-        maximizable: false, // Remover botão maximizar
+        maximizable: true,
         minimizable: true,  // Manter botão minimizar
         closable: true      // Manter botão fechar
     });
@@ -142,6 +142,12 @@ app.on('activate', () => {
 });
 
 // IPC Handlers
+ipcMain.handle('initialize-label-manager', async (event) => {
+    if (!mainWindow || event.sender !== mainWindow.webContents || event.senderFrame !== mainWindow.webContents.mainFrame) throw new Error('Origem não autorizada.');
+    const { initializeLabelManager } = require('./modules/label-manager/dist/main/integrated.js');
+    await initializeLabelManager(mainWindow, isDev ? 'http://localhost:3001/' : undefined, path.join(__dirname, 'config-ui/build/index.html'));
+});
+
 ipcMain.handle('load-config', async () => {
     try {
         const config = await loadConfig();
@@ -155,6 +161,68 @@ ipcMain.handle('save-config', async (event, config) => {
     try {
         await saveConfig(config);
         return { success: true };
+    } catch (error) {
+        return { success: false, error: error.message };
+    }
+});
+
+const getCutModelsDirectory = () => path.join(app.getPath('userData'), 'modelos-corte');
+
+const normalizeCutModelName = (name) => name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+
+ipcMain.handle('save-cut-model', async (event, data) => {
+    try {
+        const normalizedName = normalizeCutModelName(data.name || '');
+        if (!normalizedName) {
+            return { success: false, error: 'Informe um nome válido para o modelo.' };
+        }
+
+        const directory = getCutModelsDirectory();
+        const fileName = `${normalizedName}.json`;
+        await fs.ensureDir(directory);
+        await fs.writeJson(path.join(directory, fileName), data.model, { spaces: 4 });
+        return { success: true, fileName, name: normalizedName };
+    } catch (error) {
+        return { success: false, error: error.message };
+    }
+});
+
+ipcMain.handle('list-cut-models', async () => {
+    try {
+        const directory = getCutModelsDirectory();
+        await fs.ensureDir(directory);
+        const files = (await fs.readdir(directory)).filter(fileName => fileName.endsWith('.json'));
+        const models = await Promise.all(files.map(async (fileName) => {
+            const model = await fs.readJson(path.join(directory, fileName));
+            const stats = await fs.stat(path.join(directory, fileName));
+            return {
+                fileName,
+                name: model.name || path.basename(fileName, '.json').replace(/-/g, ' '),
+                updatedAt: stats.mtime.toISOString(),
+            };
+        }));
+
+        models.sort((first, second) => second.updatedAt.localeCompare(first.updatedAt));
+        return { success: true, models };
+    } catch (error) {
+        return { success: false, error: error.message };
+    }
+});
+
+ipcMain.handle('load-cut-model', async (event, fileName) => {
+    try {
+        if (path.basename(fileName) !== fileName || !fileName.endsWith('.json')) {
+            return { success: false, error: 'Nome de modelo inválido.' };
+        }
+
+        const model = await fs.readJson(path.join(getCutModelsDirectory(), fileName));
+        return { success: true, model, fileName };
     } catch (error) {
         return { success: false, error: error.message };
     }

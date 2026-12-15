@@ -17,7 +17,7 @@
     "formats": {
       "single": {
         "enabled": true,
-        "filename": "documento_unido.pdf"
+        "filename": "caras_bts_5_exemplares_etiquetas.pdf"
       },
       "grid": {
         "enabled": true,
@@ -39,8 +39,8 @@
     "deleteOriginals": false
   },
   "paths": {
-    "input": "entrada",
-    "output": "saida",
-    "normalized": "saida/normalizados"
+    "input": "C:\\Users\\edson\\Downloads\\saida\\entrada",
+    "output": "C:\\Users\\edson\\Downloads\\saida\\saida",
+    "normalized": "C:\\Users\\edson\\Downloads\\saida\\saida/normalizados"
   }
 }

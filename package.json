@@ -1,16 +1,20 @@
 {
     "name": "pdf-commander",
     "version": "2.1.0",
-    "description": "PDF Commander - Processador completo de PDFs com interface nativa integrada",
+    "description": "Central de Etiquetas e PDFs",
     "main": "main.js",
     "type": "commonjs",
     "scripts": {
         "start": "electron .",
         "build:exe": "electron-builder",
+        "build:full": "pnpm build:zpl && pnpm --dir config-ui build && pnpm build:exe",
         "postbuild": "node copy-dlls.js",
         "build:pkg": "pkg -t node18-win-x64 --compress Brotli --public -o dist/monta-pdf.exe index.js",
         "config": "node open-config.js",
-        "dev": "cross-env NODE_ENV=development electron . --dev"
+        "dev": "pnpm build:zpl && concurrently --kill-others --names UI,ELECTRON \"pnpm dev:ui\" \"pnpm dev:electron\"",
+        "dev:ui": "cross-env PORT=3001 pnpm --dir config-ui start",
+        "dev:electron": "wait-on http://localhost:3001 && cross-env NODE_ENV=development electron . --dev",
+        "build:zpl": "pnpm --dir modules/label-manager build"
     },
     "dependencies": {
         "axios": "^1.12.1",
@@ -26,13 +30,15 @@
     },
     "devDependencies": {
         "cross-env": "^10.1.0",
-        "electron": "^33.0.2",
+        "concurrently": "^9.2.1",
+        "electron": "^44.9.0",
         "electron-builder": "^25.1.8",
-        "pkg": "^5.8.1"
+        "pkg": "^5.8.1",
+        "wait-on": "^8.0.4"
     },
     "build": {
         "appId": "com.pdfcommander.app",
-        "productName": "PDF Commander",
+        "productName": "Central de Etiquetas e PDFs",
         "directories": {
             "output": "dist-release"
         },
@@ -48,7 +54,12 @@
             "!config-ui/src/**/*",
             "!config-ui/node_modules/**/*",
             "config-ui/build/**/*",
-            "config-ui/public/index.html"
+            "config-ui/public/index.html",
+            "!zpl/src/**/*",
+            "!zpl/tests/**/*",
+            "!zpl/node_modules/**/*",
+            "!zpl/release/**/*",
+            "modules/label-manager/dist/**/*"
         ],
         "win": {
             "target": {

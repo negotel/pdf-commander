@@ -113,7 +113,7 @@ const HeaderMenu = ({ isDarkMode, toggleTheme, onCheckUpdates }) => {
                                 <h3 className={`text-lg font-semibold ${
                                     isDarkMode ? 'text-white' : 'text-gray-900'
                                 }`}>
-                                    Sobre o PDF Commander
+                                    Sobre a Central de Etiquetas e PDFs
                                 </h3>
                                 <button
                                     onClick={() => setShowAboutModal(false)}

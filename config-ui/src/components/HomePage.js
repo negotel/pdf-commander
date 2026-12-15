@@ -75,6 +75,14 @@ const HomePage = ({ onNavigate, isDarkMode }) => {
             features: ['Upload de arquivos ZPL', 'Conversão automática', 'Download PDF']
         },
         {
+            id: 'gerenciar-zpl',
+            title: 'Gerenciar Etiquetas',
+            description: 'Importe, converta e imprima etiquetas e documentos de arquivos ZIP',
+            icon: '📦',
+            color: 'from-indigo-500 to-indigo-600',
+            features: ['ZIPs aninhados', 'Visualização de PDFs', 'Impressão de etiquetas']
+        },
+        {
             id: 'cortar',
             title: 'Cortar PDF',
             description: 'Corte etiquetas individuais de um arquivo PDF',

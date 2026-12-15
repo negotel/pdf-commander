@@ -1,0 +1,9 @@
+packages:
+  - config-ui
+  - modules/label-manager
+allowBuilds:
+  canvas: true
+  core-js: true
+  core-js-pure: true
+  electron-winstaller: true
+  esbuild: true
